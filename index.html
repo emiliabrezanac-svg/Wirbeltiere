@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wirbeltier-Memory</title>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e4f2ee;--ink:#12333a;--card:#fff;--back:#1f7a6d;--on:#fff;--ok:#ffd666;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f2529;--ink:#e6f4f0;--card:#1c3b41;--back:#2a9584}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f2529;--ink:#e6f4f0;--card:#1c3b41;--back:#2a9584}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Andika,system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem;text-align:center}
+h1{margin:.2rem 0;font-size:1.8rem}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+button{font:inherit;cursor:pointer;border:0;border-radius:.8rem;color:var(--ink);background:var(--card)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.c{aspect-ratio:3/4;background:var(--back);color:var(--on);font-size:2rem;padding:.2rem;overflow:hidden}
+.c.open{background:var(--card);color:var(--ink);font-size:clamp(.85rem,4vw,1.15rem)}
+.c.open.pic{font-size:3.2rem}
+.c.done{background:var(--ok);color:#12333a}
+#box{min-height:11rem;margin-top:1rem}
+#box button{padding:.7rem 1rem;margin:.25rem;box-shadow:0 2px 0 var(--back)}
+</style>
+</head>
+<body>
+<main>
+<h1>Wirbeltier-Memory</h1>
+<p>Finde zu jedem Bild das richtige Wort.</p>
+<div id="grid"></div>
+<div id="box" aria-live="polite"></div>
+</main>
+<script>
+const G={
+Fische:"Fische atmen mit Kiemen.",
+Amphibien:"Amphibien haben eine nackte, feuchte Haut.",
+Reptilien:"Reptilien haben eine trockene Haut mit Schuppen oder Panzer.",
+"Vögel":"Vögel haben Federn und einen Schnabel.",
+"Säugetiere":"Säugetiere trinken als Babys Milch bei ihrer Mutter."};
+const A=[["🐟","Fisch","Fische"],["🦈","Hai","Fische"],["🐸","Frosch","Amphibien"],["🐍","Schlange","Reptilien"],["🦎","Eidechse","Reptilien"],["🐢","Schildkröte","Reptilien"],["🐊","Krokodil","Reptilien"],["🦆","Ente","Vögel"],["🦉","Eule","Vögel"],["🐧","Pinguin","Vögel"],["🐕","Hund","Säugetiere"],["🦇","Fledermaus","Säugetiere"],["🐬","Delfin","Säugetiere"],["🐘","Elefant","Säugetiere"]];
+const grid=document.getElementById("grid"),box=document.getElementById("box");
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let open=[],busy=false,found=0,stars=0;
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function start(){
+ open=[];busy=false;found=0;stars=0;grid.textContent="";box.textContent="";
+ const pick=Object.keys(G).map(g=>mix(A.filter(a=>a[2]===g))[0]);
+ pick.push(mix(A.filter(a=>!pick.includes(a)))[0]);
+ mix(pick.flatMap(a=>[{a,pic:true},{a,pic:false}])).forEach(c=>{
+  const b=el("button","?",grid);b.className="c";b.setAttribute("aria-label","Verdeckte Karte");
+  b.onclick=()=>flip(b,c);
+ });
+}
+function flip(b,c){
+ if(busy||b.classList.contains("open"))return;
+ b.className="c open"+(c.pic?" pic":"");b.textContent=c.pic?c.a[0]:c.a[1];b.setAttribute("aria-label",c.a[1]);
+ open.push({b,c});
+ if(open.length<2)return;
+ busy=true;
+ const [x,y]=open;
+ if(x.c.a===y.c.a){x.b.classList.add("done");y.b.classList.add("done");open=[];ask(c.a)}
+ else setTimeout(()=>{open.forEach(o=>{o.b.className="c";o.b.textContent="?";o.b.setAttribute("aria-label","Verdeckte Karte")});open=[];busy=false},1300);
+}
+function ask([pic,name,group]){
+ box.textContent="";
+ el("p",`${pic} Super! Zu welcher Gruppe gehört: ${name}?`,box);
+ let first=true;
+ Object.keys(G).forEach(g=>{
+  const b=el("button",g,box);
+  b.onclick=()=>{
+   if(g!==group){first=false;b.disabled=true;b.style.opacity=.35;return}
+   if(first)stars++;
+   found++;box.textContent="";
+   el("p",`Richtig: ${group}! ${G[group]}`,box);
+   if(found<6){el("p","Such das nächste Paar.",box);busy=false}
+   else{el("p",`Geschafft! Du hast ${stars} von 6 Sternen: ${"⭐".repeat(stars)}`,box);el("button","Nochmal spielen",box).onclick=start}
+   box.scrollIntoView({block:"nearest"});
+  };
+ });
+ box.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+start();
+</script>
+</body>
+</html>

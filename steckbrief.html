@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier-Steckbrief</title>
+<style>
+:root{color-scheme:light dark;--bg:#fdf0d5;--ink:#2b2a4c;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1f1e36;--ink:#f6efe0;--card:#34325a}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;text-align:center}
+main{max-width:30rem;margin:auto;padding:1rem}
+#pic{font-size:5rem}
+h1{font-size:1.7rem;margin:.3rem}
+button{display:block;width:100%;margin:.6rem 0;padding:1rem;font:inherit;font-size:1.1rem;border:2px solid var(--ink);border-radius:.8rem;background:var(--card);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.35}
+button.ok{opacity:1;background:#9be29b;color:#14301a}
+</style>
+</head>
+<body>
+<main>
+<h1>Tier-Steckbrief</h1>
+<div id="box" aria-live="polite"></div>
+</main>
+<script>
+const Q=["Wo lebt das Tier?","Wie ist seine Haut bedeckt?","Wie atmet es?"];
+const A=[
+["🐟","Forelle","Fische",["Im Wasser","Schuppen und Schleim","Mit Kiemen"]],
+["🐸","Frosch","Amphibien",["Im Wasser und an Land","Nackt und feucht","Als Kaulquappe mit Kiemen, später mit Lunge und Haut"]],
+["🦎","Zauneidechse","Reptilien",["An Land, an sonnigen Plätzen","Trockene Haut mit Hornschuppen","Immer mit der Lunge"]],
+["🐦","Amsel","Vögel",["In Gärten und Wäldern, oft in der Luft","Federn","Mit Lunge und Luftsäcken"]],
+["🦊","Fuchs","Säugetiere",["In Wald und Wiese, mit Höhle als Bau","Fell","Mit der Lunge, ohne Luftsäcke"]]];
+const box=document.getElementById("box");
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let order,t,q,points;
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;box.append(e);return e}
+function start(){order=mix([...A]);t=q=points=0;show()}
+function show(){
+ box.textContent="";
+ if(t===order.length){el("h1","Geschafft! 🎉");el("p",`${points} von 15 beim ersten Versuch richtig.`);el("button","Nochmal spielen").onclick=start;return}
+ const [pic,name,group,facts]=order[t];
+ el("div",pic).id="pic";el("h1",name);el("p",`Tier ${t+1} von 5`);el("h2",Q[q]);
+ const others=mix(A.filter(a=>a[1]!==name)).slice(0,2).map(a=>a[3][q]);
+ let first=true,done=false;
+ mix([facts[q],...others]).forEach(o=>{
+  const b=el("button",o);
+  b.onclick=()=>{
+   if(done)return;
+   if(o!==facts[q]){first=false;b.disabled=true;return}
+   done=true;b.className="ok";if(first)points++;
+   if(q===2)el("p",`Super! ${name}: Gruppe ${group}.`);
+   el("button","Weiter").onclick=()=>{if(++q===3){q=0;t++}show();scrollTo(0,0)};
+  };
+ });
+}
+start();
+</script>
+</body>
+</html>
